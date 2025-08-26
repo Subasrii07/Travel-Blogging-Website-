@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="World in Hands - Discover travel guides for Himalayas, Ooty, Hawaii, and more.">
+    <title>World in Hands - Explore the Globe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <style>
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.dark-mode {
+            background-color: #121212;
+            color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1464037866556-6812c9d1c72e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 100px 0;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Navigation */
+        nav {
+            background-color: #2c3e50;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        nav ul {
+            display: flex;
+            justify-content: center;
+            list-style: none;
+            padding: 15px 0;
+        }
+
+        nav ul li {
+            margin: 0 20px;
+        }
+
+        nav ul li a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        nav ul li a:hover, nav ul li a.active {
+            color: #f39c12;
+        }
+
+        /* Search & Dark Mode Toggle */
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #searchInput {
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: none;
+            outline: none;
+        }
+
+        body.dark-mode #searchInput {
+            background-color: #333;
+            color: white;
+        }
+
+        #dark-mode-toggle {
+            background: #f39c12;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Destination Cards */
+        .destinations {
+            padding: 60px 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            color: #2c3e50;
+        }
+
+        body.dark-mode .section-title {
+            color: #f5f5f5;
+        }
+
+        .destination-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .destination-card {
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        body.dark-mode .destination-card {
+            background-color: #1e1e1e;
+            color: #f5f5f5;
+        }
+
+        .destination-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-image {
+            height: 250px;
+            overflow: hidden;
+        }
+
+        .card-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .destination-card:hover .card-image img {
+            transform: scale(1.1);
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .card-content h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        body.dark-mode .card-content h3 {
+            color: #f39c12;
+        }
+
+        .card-content p {
+            margin-bottom: 15px;
+            color: #666;
+        }
+
+        body.dark-mode .card-content p {
+            color: #ccc;
+        }
+
+        .card-content .highlight {
+            font-weight: 600;
+            color: #e74c3c;
+        }
+
+        .read-more {
+            display: inline-block;
+            background-color: #f39c12;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+
+        .read-more:hover {
+            background-color: #e67e22;
+        }
+
+        /* Map Section */
+        #map {
+            height: 400px;
+            margin: 40px 0;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Newsletter */
+        .newsletter {
+            background-color: #2c3e50;
+            color: white;
+            padding: 40px 0;
+            text-align: center;
+            margin: 60px 0;
+            border-radius: 10px;
+        }
+
+        .newsletter h3 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .newsletter form {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .newsletter input {
+            padding: 10px 15px;
+            border-radius: 5px;
+            border: none;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .newsletter button {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .newsletter button:hover {
+            background-color: #e67e22;
+        }
+
+        /* About Page Styles */
+        .about-section {
+            padding: 80px 0;
+        }
+
+        .about-content {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 60px;
+        }
+
+        .about-image {
+            flex: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .about-image img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .about-text {
+            flex: 1;
+        }
+
+        .team-section {
+            text-align: center;
+            margin-top: 60px;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .team-member {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+
+        body.dark-mode .team-member {
+            background-color: #1e1e1e;
+        }
+
+        .team-member:hover {
+            transform: translateY(-10px);
+        }
+
+        .team-member img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 20px;
+            border: 5px solid #f39c12;
+        }
+
+        .team-member h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        body.dark-mode .team-member h3 {
+            color: #f5f5f5;
+        }
+
+        .team-member p {
+            color: #666;
+            font-style: italic;
+        }
+
+        body.dark-mode .team-member p {
+            color: #ccc;
+        }
+
+        /* Contact Page Styles */
+        .contact-section {
+            padding: 80px 0;
+        }
+
+        .contact-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+
+        .contact-info {
+            background-color: #2c3e50;
+            color: white;
+            padding: 40px;
+            border-radius: 10px;
+        }
+
+        .contact-info h3 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .contact-info p {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .contact-info i {
+            margin-right: 15px;
+            color: #f39c12;
+            font-size: 1.2rem;
+        }
+
+        .contact-form {
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark-mode .contact-form {
+            background-color: #1e1e1e;
+        }
+
+        .contact-form h3 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            color: #2c3e50;
+        }
+
+        body.dark-mode .contact-form h3 {
+            color: #f5f5f5;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        body.dark-mode .form-group label {
+            color: #f5f5f5;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        body.dark-mode .form-group input,
+        body.dark-mode .form-group textarea {
+            background-color: #333;
+            color: #f5f5f5;
+            border-color: #555;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .submit-btn {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+
+        .submit-btn:hover {
+            background-color: #e67e22;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 200;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            max-width: 800px;
+            margin: 50px auto;
+            border-radius: 10px;
+            overflow: hidden;
+            animation: modalOpen 0.5s;
+        }
+
+        body.dark-mode .modal-content {
+            background-color: #1e1e1e;
+            color: #f5f5f5;
+        }
+
+        @keyframes modalOpen {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            position: relative;
+        }
+
+        .modal-header img {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+
+        .modal-title {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+            color: white;
+            padding: 20px;
+        }
+
+        .modal-title h2 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            background-color: rgba(0, 0, 0, 0.5);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+
+        .close-btn:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .modal-section {
+            margin-bottom: 25px;
+        }
+
+        .modal-section h3 {
+            font-size: 1.3rem;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #f39c12;
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        body.dark-mode .modal-section h3 {
+            color: #f39c12;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        body.dark-mode .info-item {
+            background-color: #2c3e50;
+            color: #f5f5f5;
+        }
+
+        .info-item h4 {
+            color: #e74c3c;
+            margin-bottom: 5px;
+        }
+
+        /* Reviews */
+        .reviews {
+            margin-top: 20px;
+        }
+
+        .review {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        body.dark-mode .review {
+            background-color: #2c3e50;
+        }
+
+        .reviewer {
+            font-weight: bold;
+            color: #f39c12;
+        }
+
+        #reviewForm {
+            margin-top: 20px;
+        }
+
+        #reviewForm input,
+        #reviewForm textarea,
+        #reviewForm select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        body.dark-mode #reviewForm input,
+        body.dark-mode #reviewForm textarea,
+        body.dark-mode #reviewForm select {
+            background-color: #333;
+            color: #f5f5f5;
+            border: 1px solid #555;
+        }
+
+        /* Social Sharing */
+        .social-share {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .social-share a {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            transition: color 0.3s;
+        }
+
+        body.dark-mode .social-share a {
+            color: #f5f5f5;
+        }
+
+        .social-share a:hover {
+            color: #f39c12;
+        }
+
+        /* Page Transition */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 30px 0;
+            margin-top: 60px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .footer-section {
+            flex: 1;
+            min-width: 250px;
+            margin-bottom: 20px;
+        }
+
+        .footer-section h3 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .footer-section p, .footer-section a {
+            color: #ecf0f1;
+            margin-bottom: 10px;
+            display: block;
+            text-decoration: none;
+        }
+
+        .footer-section a:hover {
+            color: #f39c12;
+        }
+
+        .copyright {
+            border-top: 1px solid #34495e;
+            padding-top: 20px;
+        }
+
+        /* Responsive Styles */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2.5rem;
+            }
+
+            nav {
+                flex-direction: column;
+                padding: 10px;
+            }
+
+            nav ul {
+                flex-wrap: wrap;
+                padding: 10px 0;
+            }
+
+            nav ul li {
+                margin: 5px 10px;
+            }
+
+            .nav-controls {
+                margin-top: 10px;
+                width: 100%;
+                justify-content: center;
+            }
+
+            .destination-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                margin: 20px auto;
+                width: 95%;
+            }
+
+            .modal-header img {
+                height: 250px;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .newsletter form {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .newsletter input {
+                max-width: 100%;
+            }
+
+            .about-content {
+                flex-direction: column;
+            }
+            
+            .team-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .contact-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header id="home-header">
+        <div class="container">
+            <h1><i>WORLD IN HANDS</i></h1>
+            <p><i>Discover the most breathtaking destinations around the globe. From majestic mountains to serene beaches, explore the world's wonders with us.</i></p>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav>
+        <ul>
+            <li><a href="#" class="nav-link active" data-page="home">HOME</a></li>
+            <li><a href="#" class="nav-link" data-page="about">ABOUT US</a></li>
+            <li><a href="#" class="nav-link" data-page="contact">CONTACT</a></li>
+        </ul>
+        <div class="nav-controls">
+            <input type="text" id="searchInput" placeholder="Search destinations...">
+            <button id="dark-mode-toggle">Dark Mode</button>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="home-page" class="page active">
+        <!-- Destinations Section -->
+        <section class="destinations" id="destinations">
+            <div class="container">
+                <h2 class="section-title">Explore Our Top Destinations</h2>
+                <div class="destination-grid">
+                    <!-- Destination cards will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Map -->
+        <section id="map"></section>
+
+        <!-- Newsletter -->
+        <section class="newsletter" id="newsletter">
+            <div class="container">
+                <h3>Get Travel Updates</h3>
+                <form id="newsletterForm">
+                    <input type="email" placeholder="Your Email" required>
+                    <button type="submit">Subscribe</button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <!-- About Us Page -->
+    <div id="about-page" class="page">
+        <section class="about-section">
+            <div class="container">
+                <h2 class="section-title">About World in Hands</h2>
+                
+                <div class="about-content">
+                    <div class="about-image">
+                        <img src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80" alt="Our Travel Team">
+                    </div>
+                    <div class="about-text">
+                        <h3>Our Story</h3>
+                        <p>Founded in 2015, World in Hands began as a small group of passionate travelers who wanted to share their experiences with the world. What started as a blog has now grown into a comprehensive travel platform with thousands of readers every month.</p>
+                        <p>We believe that travel has the power to transform lives, broaden perspectives, and create unforgettable memories. Our mission is to make travel accessible, enjoyable, and meaningful for everyone.</p>
+                        <h3 style="margin-top: 30px;">Why Choose Us?</h3>
+                        <p>Unlike other travel sites, we provide authentic, first-hand experiences. Our team visits every destination we feature, ensuring our guides are accurate, up-to-date, and filled with insider tips you won't find elsewhere.</p>
+                    </div>
+                </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Contact Page -->
+    <div id="contact-page" class="page">
+        <section class="contact-section">
+            <div class="container">
+                <h2 class="section-title">Contact Us</h2>
+                
+                <div class="contact-container">
+                    <div class="contact-info">
+                        <h3>Get In Touch</h3>
+                        <p><i class="fas fa-map-marker-alt"></i> 123 Travel Street, Wanderlust City, WC 12345</p>
+                        <p><i class="fas fa-phone"></i> +1 (555) 123-4567</p>
+                        <p><i class="fas fa-envelope"></i> info@worldinhands.com</p>
+                        <p><i class="fas fa-clock"></i> Monday-Friday: 9AM - 6PM</p>
+                        
+                        <div class="social-share" style="margin-top: 30px;">
+                            <h3 style="margin-bottom: 15px;">Follow Us</h3>
+                            <a href="#"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#"><i class="fab fa-twitter"></i></a>
+                            <a href="#"><i class="fab fa-instagram"></i></a>
+                            <a href="#"><i class="fab fa-youtube"></i></a>
+                            <a href="#"><i class="fab fa-pinterest-p"></i></a>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-form">
+                        <h3>Send Us a Message</h3>
+                        <form id="contactForm">
+                            <div class="form-group">
+                                <label for="name">Your Name</label>
+                                <input type="text" id="name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="subject">Subject</label>
+                                <input type="text" id="subject" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="message">Your Message</label>
+                                <textarea id="message" required></textarea>
+                            </div>
+                            <button type="submit" class="submit-btn">Send Message</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="destinationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <img id="modalImage" src="" alt="Destination Image">
+                <div class="modal-title">
+                    <h2 id="modalTitle"></h2>
+                </div>
+                <span class="close-btn">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <h3>About This Place</h3>
+                    <p id="modalDescription"></p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>Special Features</h3>
+                    <p id="modalFeatures"></p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>Travel Information</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <h4>Famous Spots</h4>
+                            <p id="modalSpots"></p>
+                        </div>
+                        <div class="info-item">
+                            <h4>Local Cuisine</h4>
+                            <p id="modalFood"></p>
+                        </div>
+                        <div class="info-item">
+                            <h4>Approx. Expenses</h4>
+                            <p id="modalExpenses"></p>
+                        </div>
+                        <div class="info-item">
+                            <h4>Distance from Major Cities</h4>
+                            <p id="modalDistance"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Traveler Reviews</h3>
+                    <div class="reviews" id="reviewsContainer">
+                        <!-- Reviews will be added here -->
+                    </div>
+                    <form id="reviewForm">
+                        <input type="text" placeholder="Your Name" required>
+                        <select id="rating" required>
+                            <option value="5">5 Stars</option>
+                            <option value="4">4 Stars</option>
+                            <option value="3">3 Stars</option>
+                            <option value="2">2 Stars</option>
+                            <option value="1">1 Star</option>
+                        </select>
+                        <textarea placeholder="Your Review" required></textarea>
+                        <button type="submit">Submit Review</button>
+                    </form>
+                </div>
+
+                <div class="modal-section">
+                    <h3>Share This Destination</h3>
+                    <div class="social-share">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-pinterest"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>About World in Hands</h3>
+                    <p>We are passionate travelers dedicated to bringing you the most authentic and exciting travel experiences from around the globe.</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <a href="#" class="footer-nav-link" data-page="home">Home</a>
+                    <a href="#" class="footer-nav-link" data-page="about">About Us</a>
+                    <a href="#" class="footer-nav-link" data-page="contact">Contact</a>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact Info</h3>
+                    <p>Email: info@worldinhands.com</p>
+                    <p>Phone: +1 (555) 123-4567</p>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2025  World in Hands. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Destination Data with Coordinates for Map
+        const destinations = [
+            {
+                id: 1,
+                name: "HIMALAYA",
+                image: "himalaya.jpg",
+                description: "The Himalayas, the world's highest mountain range, stretch across five countries and are home to Mount Everest. This majestic range offers breathtaking landscapes, spiritual retreats, and thrilling adventures.",
+                features: "Home to the world's highest peaks including Mount Everest, unique biodiversity, spiritual significance with many monasteries and temples, and opportunities for trekking and mountaineering.",
+                food: "Momos (dumplings), Thukpa (noodle soup), Butter Tea, Tsampa (roasted barley flour), Yak cheese products.",
+                spots: "Mount Everest Base Camp, Rishikesh (Yoga Capital), Leh-Ladakh, Annapurna Circuit, Gangotri Glacier.",
+                expenses: "₹15,000 - ₹50,000 per person for a week (excluding international flights)",
+                distance: "Approx. 500km from Delhi to Himalayan foothills; Kathmandu (Nepal) is the gateway to Everest region",
+                lat: 27.9881,
+                lng: 86.9250,
+                reviews: [
+                    { name: "Alex", rating: 5, comment: "The Himalayas trek was life-changing!" },
+                    { name: "Priya", rating: 4, comment: "Beautiful scenery but challenging hikes." }
+                ]
+            },
+            {
+                id: 2,
+                name: "OOTY",
+                image: "ooty.jpg",
+                description: "Ooty, the 'Queen of Hill Stations' in Tamil Nadu, India, is famous for its tea plantations, colonial architecture, and pleasant climate throughout the year.",
+                features: "Famous Nilgiri Mountain Railway (UNESCO World Heritage), sprawling tea gardens, botanical gardens with rare plant species, and picturesque lakes.",
+                food: "Ooty Varkey (biscuit), homemade chocolates, Nilgiri tea, Avial (vegetable dish), Malabar parotta with chicken curry.",
+                spots: "Ooty Lake, Botanical Gardens, Doddabetta Peak, Pykara Lake and Waterfalls, Tea Museum.",
+                expenses: "₹5,000 - ₹15,000 per person for 3-4 days (from nearby cities)",
+                distance: "Approx. 85km from Coimbatore, 270km from Bangalore, 535km from Chennai",
+                lat: 11.4100,
+                lng: 76.6950,
+                reviews: [
+                    { name: "Rahul", rating: 5, comment: "Perfect family vacation spot!" }
+                ]
+            },
+            {
+                id: 3,
+                name: "MANALI",
+                image: "manali.jpg",
+                description: "Nestled in the mountains of Himachal Pradesh, Manali is a popular hill station known for its snow-capped peaks, adventure sports, and apple orchards.",
+                features: "Gateway to Leh-Ladakh via Rohtang Pass, skiing and snowboarding in Solang Valley, hot water springs at Vashisht, and ancient Hadimba Temple.",
+                food: "Sidu (local bread), Trout fish, Dham (traditional feast), Babru (Himachali kachori), local apple products.",
+                spots: "Rohtang Pass, Solang Valley, Old Manali, Hadimba Temple, Jogini Waterfalls.",
+                expenses: "₹8,000 - ₹25,000 per person for 4-5 days (from Delhi)",
+                distance: "Approx. 540km from Delhi, 250km from Chandigarh, 40km from Kullu Airport",
+                lat: 32.2396,
+                lng: 77.1887,
+                reviews: []
+            },
+            {
+                id: 4,
+                name: "ARGENTINA",
+                image: "argentina.jpg",
+                description: "Argentina, the land of tango, offers diverse landscapes from the Andes mountains to Patagonian glaciers, vibrant cities, and rich cultural heritage.",
+                features: "Iguazu Falls (one of the world's largest waterfall systems), Perito Moreno Glacier, wine regions of Mendoza, and cosmopolitan Buenos Aires.",
+                food: "Asado (barbecue), Empanadas, Dulce de Leche, Mate tea, Malbec wine.",
+                spots: "Buenos Aires (La Boca, Recoleta), Iguazu Falls, Perito Moreno Glacier, Ushuaia (southernmost city), Mendoza wine country.",
+                expenses: "₹1,50,000 - ₹3,00,000 per person for 10-12 days (including international flights)",
+                distance: "Approx. 15,000km from Delhi to Buenos Aires (20+ hours flight)",
+                lat: -34.6037,
+                lng: -58.3816,
+                reviews: []
+            },
+            {
+                id: 5,
+                name: "HAWAII",
+                image: "hawaii.jpg",
+                description: "Hawaii, a tropical paradise in the Pacific, is known for its volcanic landscapes, stunning beaches, and unique Polynesian culture.",
+                features: "Active volcanoes in Hawaii Volcanoes National Park, world-class surfing spots, traditional luau feasts with hula dancing, and diverse marine life.",
+                food: "Poke (raw fish salad), Kalua pig, Loco moco, Shave ice, Mai Tai cocktail.",
+                spots: "Waikiki Beach, Pearl Harbor, Road to Hana (Maui), Na Pali Coast (Kauai), Volcanoes National Park (Big Island).",
+                expenses: "₹2,00,000 - ₹4,00,000 per person for 7-10 days (including international flights)",
+                distance: "Approx. 12,000km from Delhi to Honolulu (20+ hours flight with connections)",
+                lat: 21.3069,
+                lng: -157.8583,
+                reviews: []
+            },
+            {
+                id: 6,
+                name: "COLOMBIA",
+                image: "colombia.jpg",
+                description: "Colombia offers Caribbean beaches, Amazon rainforest, Andean highlands, and vibrant cities with colonial architecture and lively culture.",
+                features: "The Lost City (Ciudad Perdida) archaeological site, coffee region tours, salsa dancing in Cali, and the colorful streets of Cartagena.",
+                food: "Arepas, Bandeja Paisa, Sancocho (soup), Ajiaco, Colombian coffee.",
+                spots: "Cartagena Old Town, Tayrona National Park, Medellín (City of Eternal Spring), Salt Cathedral of Zipaquirá, Amazon rainforest.",
+                expenses: "₹1,20,000 - ₹2,50,000 per person for 10-14 days (including international flights)",
+                distance: "Approx. 15,500km from Delhi to Bogotá (20+ hours flight with connections)",
+                lat: 4.7110,
+                lng: -74.0721,
+                reviews: []
+            },
+            {
+                id: 7,
+                name: "MOROCCO",
+                image: "morocco.jpg",
+                description: "The Moroccan offers vast golden dunes, Berber culture, and unforgettable experiences like camel treks and nights in desert camps.",
+                features: "Erg Chebbi dunes (up to 150m high), traditional Berber villages, stargazing in the clear desert sky, and unique desert wildlife.",
+                food: "Tagine (slow-cooked stew), Couscous, Mint tea, Harira soup, Msemen (Moroccan pancakes).",
+                spots: "Merzouga (gateway to Erg Chebbi), Todgha Gorge, Ait Ben Haddou (UNESCO site), Draa Valley, Zagora.",
+                expenses: "₹80,000 - ₹1,50,000 per person for 7-10 days (including international flights)",
+                distance: "Approx. 7,500km from Delhi to Marrakech (10+ hours flight), then 560km to Merzouga",
+                lat: 31.1728,
+                lng: -4.2903,
+                reviews: []
+            }
+            
+        ];
+
+        // DOM Elements
+        const destinationGrid = document.querySelector('.destination-grid');
+        const modal = document.getElementById('destinationModal');
+        const closeBtn = document.querySelector('.close-btn');
+        const modalImage = document.getElementById('modalImage');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalDescription = document.getElementById('modalDescription');
+        const modalFeatures = document.getElementById('modalFeatures');
+        const modalFood = document.getElementById('modalFood');
+        const modalSpots = document.getElementById('modalSpots');
+        const modalExpenses = document.getElementById('modalExpenses');
+        const modalDistance = document.getElementById('modalDistance');
+        const reviewsContainer = document.getElementById('reviewsContainer');
+        const reviewForm = document.getElementById('reviewForm');
+        const searchInput = document.getElementById('searchInput');
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+        const newsletterForm = document.getElementById('newsletterForm');
+        const contactForm = document.getElementById('contactForm');
+        const pages = document.querySelectorAll('.page');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const footerNavLinks = document.querySelectorAll('.footer-nav-link');
+        let currentDestinationId = null;
+
+        // Initialize Map
+        const map = L.map('map').setView([20, 0], 2);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Add markers to the map
+        function addMapMarkers() {
+            destinations.forEach(destination => {
+                const marker = L.marker([destination.lat, destination.lng]).addTo(map)
+                    .bindPopup(`<b>${destination.name}</b><br>${destination.description.substring(0, 100)}...`);
+                
+                marker.on('click', () => {
+                    openModal(destination.id);
+                });
+            });
+        }
+
+        // Display destination cards
+        function displayDestinations(dests = destinations) {
+            destinationGrid.innerHTML = '';
+            dests.forEach(destination => {
+                const card = document.createElement('div');
+                card.className = 'destination-card';
+                card.innerHTML = `
+                    <div class="card-image">
+                        <img src="${destination.image}" alt="${destination.name}">
+                    </div>
+                    <div class="card-content">
+                        <h3>${destination.name}</h3>
+                        <p>${destination.description.substring(0, 150)}...</p>
+                        <a href="#" class="read-more" data-id="${destination.id}">Read More</a>
+                    </div>
+                `;
+                destinationGrid.appendChild(card);
+            });
+
+            // Add event listeners to read more buttons
+            document.querySelectorAll('.read-more').forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const id = parseInt(this.getAttribute('data-id'));
+                    openModal(id);
+                });
+            });
+        }
+
+        // Open modal with destination details
+        function openModal(id) {
+            const destination = destinations.find(dest => dest.id === id);
+            if (destination) {
+                currentDestinationId = id;
+                modalImage.src = destination.image;
+                modalImage.alt = destination.name;
+                modalTitle.textContent = destination.name;
+                modalDescription.textContent = destination.description;
+                modalFeatures.textContent = destination.features;
+                modalFood.textContent = destination.food;
+                modalSpots.textContent = destination.spots;
+                modalExpenses.textContent = destination.expenses;
+                modalDistance.textContent = destination.distance;
+                
+                // Display reviews
+                displayReviews(destination.reviews);
+                
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        // Display reviews
+        function displayReviews(reviews) {
+            reviewsContainer.innerHTML = '';
+            if (reviews.length === 0) {
+                reviewsContainer.innerHTML = '<p>No reviews yet. Be the first to review!</p>';
+                return;
+            }
+            
+            reviews.forEach(review => {
+                const reviewElement = document.createElement('div');
+                reviewElement.className = 'review';
+                reviewElement.innerHTML = `
+                    <p class="reviewer">${review.name} (${review.rating} stars):</p>
+                    <p>"${review.comment}"</p>
+                `;
+                reviewsContainer.appendChild(reviewElement);
+            });
+        }
+
+        // Close modal
+        function closeModal() {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Toggle dark mode
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        }
+
+        // Check for saved dark mode preference
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+
+        // Page Navigation
+        function navigateToPage(pageId) {
+            // Hide all pages
+            pages.forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId).classList.add('active');
+            
+            // Update active nav link
+            navLinks.forEach(navLink => {
+                navLink.classList.remove('active');
+            });
+            document.querySelector(`.nav-link[data-page="${pageId.replace('-page', '')}"]`).classList.add('active');
+            
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+
+        // Event listeners
+        closeBtn.addEventListener('click', closeModal);
+        window.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        darkModeToggle.addEventListener('click', toggleDarkMode);
+
+        // Search functionality
+        searchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const filtered = destinations.filter(dest => 
+                dest.name.toLowerCase().includes(searchTerm) || 
+                dest.description.toLowerCase().includes(searchTerm)
+            );
+            displayDestinations(filtered);
+        });
+
+        // Review form submission
+        reviewForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = this.querySelector('input').value;
+            const rating = parseInt(this.querySelector('select').value);
+            const comment = this.querySelector('textarea').value;
+            
+            const destination = destinations.find(dest => dest.id === currentDestinationId);
+            if (destination) {
+                destination.reviews.push({ name, rating, comment });
+                displayReviews(destination.reviews);
+                this.reset();
+            }
+        });
+
+        // Newsletter form submission
+        newsletterForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = this.querySelector('input').value;
+            alert(`Thank you for subscribing with ${email}! You'll receive our travel updates soon.`);
+            this.reset();
+        });
+
+        // Contact form submission
+        contactForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('Thank you for your message! We will get back to you soon.');
+            this.reset();
+        });
+
+        // Navigation links
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const pageId = this.getAttribute('data-page') + '-page';
+                navigateToPage(pageId);
+            });
+        });
+
+        // Footer navigation links
+        footerNavLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const pageId = this.getAttribute('data-page') + '-page';
+                navigateToPage(pageId);
+            });
+        });
+
+        // Initialize the page
+        displayDestinations();
+        addMapMarkers();
+    </script>
+</body>
+</html>
